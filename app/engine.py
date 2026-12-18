@@ -57,6 +57,11 @@ class Engine:
 
     # ---------------------------------------------------------------- entry
     def ask(self, question, user, conversation_id=None):
+        if user.role not in ("customer", "claims_executive", "claims_manager"):  # an unknown role gets nothing, not a default view
+            return refuse("I don't recognise that role, so I can't share anything. Sign in as a customer, a claims executive or a claims manager.")
+        question = question[:2000]
+        if not re.search(r"\w", question) or re.fullmatch(r"\W*(hi+|hello|hey|namaste|thanks?|thank you|ok(ay)?|good (morning|afternoon|evening))\W*(there|ji)?\W*", question, re.I):
+            return reply("Hello. Ask me about a claim, a policy, a garage or a claims rule. For example: How many days do I have to report a claim?")
         who = guard.Who(user, self.desk)
         key = (conversation_id, who.id) if conversation_id else None
         out = self.route(question.strip(), who, self.memory.get(key, {}), key)
@@ -926,7 +931,7 @@ class Engine:
                     val = int(money.group(1).replace(",", "")) if money else val
                 return reply(str(out["answer"]), val, used)
         if not found or missing:
-            return self.not_found("LaneSure's documents have no rule on that" + (f" (nothing on {', '.join(missing[:2])})" if missing else "") + ", so I won't guess.")
+            return self.not_found("LaneSure's documents have no rule on that" + (f" (nothing on {', '.join(m[:30] for m in missing[:2])})" if missing else "") + ", so I won't guess.")
         top = found[0]
         return reply(f"{top['text']} ({top['title']}, {top['locator']})", None, found[:3])
 
